@@ -35,6 +35,7 @@ Item {
         spacing: 8
 
         Text {
+            textFormat: Text.PlainText
             text: choice.label
             color: choice.form.text.normal
 

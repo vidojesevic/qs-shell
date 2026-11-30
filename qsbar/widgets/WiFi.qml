@@ -16,6 +16,7 @@ Text {
     property var savedProfiles: []
 
 
+    textFormat: Text.PlainText
     text: {
         if (!radioEnabled)
             return "󰤭 Off"
@@ -349,6 +350,7 @@ Text {
                 Text {
                     Layout.fillWidth: true
 
+                    textFormat: Text.PlainText
                     text: "Connect to " + wifiRoot.selectedSsid
                     color: Config.text.active
                     elide: Text.ElideRight
@@ -666,6 +668,7 @@ Text {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     text: {
                         if (!wifiRoot.radioEnabled)
                             return "󰤭 Wi-Fi off"
@@ -770,6 +773,7 @@ Text {
                                 Text {
                                     Layout.fillWidth: true
 
+                                    textFormat: Text.PlainText
                                     text: ssid
                                     elide: Text.ElideRight
 

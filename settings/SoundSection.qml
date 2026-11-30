@@ -316,6 +316,7 @@ ColumnLayout {
             Text {
                 Layout.preferredWidth: 160
 
+                textFormat: Text.PlainText
                 text: row.label
                 elide: Text.ElideRight
                 color: section.form.text.normal
@@ -456,6 +457,7 @@ ColumnLayout {
                 spacing: 12
 
                 Text {
+                    textFormat: Text.PlainText
                     text: sink.description
                     color: sink.isDefault ? section.form.text.active : section.form.text.normal
 

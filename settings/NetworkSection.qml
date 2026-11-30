@@ -48,6 +48,12 @@ ColumnLayout {
     }
 
     function run(ssid, command) {
+        // A running Process ignores a new start. Drop this run and its secret.
+        if (actionProc.running) {
+            actionProc.secret = ""
+            return
+        }
+
         section.busy = ssid
         actionProc.command = command
         actionProc.running = true
@@ -241,14 +247,28 @@ ColumnLayout {
     Process {
         id: actionProc
 
+        // The Wi-Fi password goes on stdin, never in argv: nmcli --ask
+        // reads it there. Clearing it closes stdin, so a second prompt
+        // (wrong password) gets EOF and nmcli stops.
+        property string secret: ""
+
+        stdinEnabled: secret !== ""
+
         stderr: StdioCollector {
             id: actionError
+        }
+
+        onStarted: {
+            if (secret === "")
+                return
+            write(secret + "\n")
+            secret = ""
         }
 
         onExited: code => {
             section.busy = ""
             if (code !== 0)
-                section.form.showStatus("nmcli: " + actionError.text.trim().replace(/^Error: /, ""), section.form.colors.red)
+                section.form.showStatus("nmcli: " + (actionError.text.trim().replace(/^Error: /, "") || "connection failed"), section.form.colors.red)
             section.refresh("no")
         }
     }
@@ -375,6 +395,7 @@ ColumnLayout {
             spacing: 12
 
             Text {
+                textFormat: Text.PlainText
                 text: row.name
                 color: row.form.text.normal
 
@@ -602,10 +623,10 @@ ColumnLayout {
                         onAccepted: {
                             if (text === "")
                                 return
-                            const secret = text
+                            actionProc.secret = text
                             section.asking = ""
                             networkRow.forceActiveFocus()
-                            section.run(entry.ssid, ["nmcli", "device", "wifi", "connect", entry.ssid, "password", secret])
+                            section.run(entry.ssid, ["nmcli", "--ask", "device", "wifi", "connect", entry.ssid])
                         }
 
                         Keys.onEscapePressed: {

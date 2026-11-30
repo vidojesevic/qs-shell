@@ -483,6 +483,7 @@ Text {
                             Text {
                                 Layout.fillWidth: true
 
+                                textFormat: Text.PlainText
                                 text: description
                                 elide: Text.ElideRight
 

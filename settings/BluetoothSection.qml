@@ -262,6 +262,7 @@ ColumnLayout {
             spacing: 12
 
             Text {
+                textFormat: Text.PlainText
                 text: row.modelData.name || row.modelData.address
                 color: row.form.text.normal
 

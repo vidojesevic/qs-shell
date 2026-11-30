@@ -70,7 +70,9 @@ Each firmware attribute dir has `type`, `current_value` and
 - Writes go through one root helper and `pkexec`. Never `sudo` from QML,
   never a `NOPASSWD` line.
 - The helper takes a closed list of commands and checks every value. A
-  name used as a path must not contain `/`.
+  name used as a path (a BIOS attribute) comes from a fixed list in the
+  helper, the names the page uses. Refuse a value with a newline: `grep -F`
+  reads each line as its own pattern.
 - A write that fails must not flip the switch. The page re-reads the
   values after every write and shows the helper's last stderr line.
 - Do not disable the page while a write runs: that drops focus and the
@@ -326,7 +328,10 @@ esac
   `alsa_input.pci-*` source. No root, and WirePlumber keeps it after a reboot.
 - **BIOS settings**: write `current_value` under
   `/sys/class/firmware-attributes/*/attributes/<name>/`. Applies after a
-  reboot; show `pending_reboot` when the driver has it.
+  reboot; show `pending_reboot` when the driver has it. Give BIOS writes a
+  second helper path with its own polkit action and `auth_admin` (no
+  `_keep`), so each write asks for the password. polkit picks the action
+  by `exec.path`, not by arguments.
 
 ## Known traps
 

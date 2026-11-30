@@ -22,8 +22,9 @@ Scope {
         try {
             for (const key in changes) {
                 const range = configFile.valueRange(src, key)
+                // JSON allows raw U+2028 and U+2029, a JS string here does not.
                 src = src.slice(0, range.start)
-                    + JSON.stringify(changes[key])
+                    + JSON.stringify(changes[key]).replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029")
                     + src.slice(range.end)
             }
         } catch (reason) {
@@ -37,6 +38,10 @@ Scope {
 
     // Start and end of the value for a key path like "widgets.weather.city".
     function valueRange(src, key) {
+        // Only dotted names. The first name goes into a RegExp.
+        if (!/^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/.test(key))
+            throw "Unknown key: " + key
+
         const names = key.split(".")
         const top = new RegExp("^const\\s+" + names[0] + "\\s*=\\s*", "m").exec(src)
         if (!top)

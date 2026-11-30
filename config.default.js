@@ -67,7 +67,7 @@ const notifications = {
  *              qs ipc call shell reload
  */
 const screensaver = {
-    text: "Mi će ga napravimo za tri sata",
-    fontSize: 32,
-    animation: "typewriter" // decrypt, typewriter, drop, scatter, wave, dvd
+    text: "Dejane Sušče",
+    fontSize: 96,
+    animation: "dvd" // decrypt, typewriter, drop, scatter, wave, dvd
 }

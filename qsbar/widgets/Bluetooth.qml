@@ -32,6 +32,7 @@ Text {
         bold: true
     }
 
+    textFormat: Text.PlainText
     text: {
         if (!adapter || !adapter.enabled)
             return "󰂲"
@@ -236,6 +237,7 @@ Text {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     text: {
                         if (!btRoot.adapter)
                             return "No adapter"
@@ -339,6 +341,7 @@ Text {
                                 Text {
                                     Layout.fillWidth: true
 
+                                    textFormat: Text.PlainText
                                     text: modelData.name || modelData.address
                                     elide: Text.ElideRight
 
