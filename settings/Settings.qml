@@ -22,10 +22,10 @@ PanelWindow {
     // Sections above the divider act at once (live). Sections below it edit
     // config.js (persistent).
     readonly property var sections: [
-        "Network", "Bluetooth", "Sound", "Displays",
-        "Appearance", "Bar", "Notifications", "Screensaver", "System", "Hardware"
+        "Network", "Bluetooth", "Sound",
+        "Displays", "Appearance", "Bar", "Notifications", "Screensaver", "System", "Hardware"
     ]
-    readonly property int liveCount: 4
+    readonly property int liveCount: 3
 
     property int current: 0
     // No Apply cycle: the live sections, the read-only System and Hardware,
@@ -83,6 +83,7 @@ PanelWindow {
         Network: networkPage,
         Bluetooth: bluetoothPage,
         Sound: soundPage,
+        Displays: displaysPage,
         Appearance: appearancePage,
         Bar: barPage,
         Notifications: notificationsPage,
@@ -111,6 +112,14 @@ PanelWindow {
         id: soundPage
 
         SoundSection {
+            form: settings
+        }
+    }
+
+    Component {
+        id: displaysPage
+
+        DisplaysSection {
             form: settings
         }
     }
@@ -225,6 +234,10 @@ PanelWindow {
 
         onFailed: reason => settings.failed(reason)
     }
+
+    // Applies the monitor side and rates from config.js at shell start,
+    // modal open or not. The Displays section reads its live state.
+    readonly property MonitorLayout monitorLayout: MonitorLayout {}
 
     // Apply reloads the shell, which rebuilds this window closed. These
     // values reopen it in the new shell.
