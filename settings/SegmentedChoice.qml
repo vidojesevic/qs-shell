@@ -1,9 +1,12 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Layouts
 
 import "../config.js" as Config
 
 // Label with one pill per option under it. Left/Right change the choice.
+// Options are strings or numbers; labels can name them ({ 0: "Auto" }).
 Item {
     id: choice
 
@@ -11,8 +14,9 @@ Item {
     required property string key
     required property string label
     required property var options
+    property var labels: ({})
 
-    readonly property string value: form.valueOf(key)
+    readonly property var value: form.valueOf(key)
     readonly property bool dirty: key in form.pending
 
     Layout.fillWidth: true
@@ -31,6 +35,7 @@ Item {
         spacing: 8
 
         Text {
+            textFormat: Text.PlainText
             text: choice.label
             color: choice.form.text.normal
 
@@ -66,7 +71,7 @@ Item {
                 Rectangle {
                     id: pill
 
-                    required property string modelData
+                    required property var modelData
 
                     readonly property bool selected: pill.modelData === choice.value
 
@@ -83,7 +88,7 @@ Item {
 
                         anchors.centerIn: parent
 
-                        text: pill.modelData
+                        text: choice.labels[pill.modelData] ?? pill.modelData
                         color: pill.selected ? choice.form.colors.background : choice.form.colors.foregroundAlt
 
                         font {

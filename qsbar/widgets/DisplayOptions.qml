@@ -384,6 +384,7 @@ Text {
                                     }
 
                                     Text {
+                                        textFormat: Text.PlainText
                                         text: modelData.name
 
                                         color: on
@@ -400,6 +401,7 @@ Text {
                                     Text {
                                         Layout.fillWidth: true
 
+                                        textFormat: Text.PlainText
                                         text: modelData.description || ""
                                         elide: Text.ElideRight
 

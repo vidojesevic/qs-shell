@@ -15,9 +15,17 @@ const bar = {
  * Monitors
  * @description internal must match INTERNAL in
  *              ~/.config/hypr/configuration/monitors.lua.
+ *              externalSide puts the first other monitor "left" or "right"
+ *              of the internal one. internalRate and externalRate are in Hz;
+ *              0 keeps the current rate. A rate the monitor does not
+ *              offer is skipped. The shell sets these at runtime and never
+ *              edits the Hyprland config.
  */
 const monitors = {
-    internal: "eDP-1"
+    internal: "eDP-1",
+    externalSide: "left",
+    internalRate: 0,
+    externalRate: 0
 }
 
 /**
