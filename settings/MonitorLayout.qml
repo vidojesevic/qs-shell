@@ -107,7 +107,9 @@ Scope {
             if (position.x === m.x && position.y === m.y && layout.sameRate(rate, m.refreshRate))
                 return ""
 
-            const output = m.name === Config.monitors.internal ? m.name : "desc:" + m.description
+            // JSON escapes a control character as \u00XX, which Lua does not read.
+            const output = m.name === Config.monitors.internal ? m.name
+                : "desc:" + m.description.replace(/[\x00-\x1f\x7f]/g, "")
 
             return "hl.monitor({ output = " + JSON.stringify(output)
                 + ", mode = \"" + m.width + "x" + m.height + "@" + rate.toFixed(2)

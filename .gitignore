@@ -4,3 +4,8 @@ design/
 AGENTS.md
 CLAUDE.md
 settings/hardware/local/
+
+# Local config: copied from config.default.js and theme/*.js, see README.
+config.js
+theme/current.js
+theme/wallpaper

@@ -219,11 +219,15 @@ PanelWindow {
 
         // For testing: qs ipc call settings set notifications.timeout 3000
         // The value is read as JSON (3000, true, "x"); anything else is a string.
+        // Objects and arrays are refused.
         function set(key: string, value: string): string {
             let parsed = value
             try {
                 parsed = JSON.parse(value)
             } catch (e) {}
+
+            if (parsed !== null && typeof parsed === "object")
+                return key + " takes a single value"
 
             return configFile.save({ [key]: parsed }) || "ok"
         }
@@ -798,6 +802,7 @@ PanelWindow {
                             Text {
                                 Layout.fillWidth: true
 
+                                textFormat: Text.PlainText
                                 text: settings.asking ? "Unsaved changes"
                                     : settings.status || (page.item?.hint ?? "")
                                 color: settings.asking ? settings.colors.yellow

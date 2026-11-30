@@ -119,6 +119,7 @@ ColumnLayout {
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
 
+                        textFormat: Text.PlainText
                         text: screen.modelData.name
                         color: section.form.text.normal
 
