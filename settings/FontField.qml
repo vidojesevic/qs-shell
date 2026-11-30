@@ -4,7 +4,8 @@ import QtQuick.Layouts
 import "../config.js" as Config
 
 // One row: label, dirty dot, 240 px field. While the field has focus, a list
-// of installed fonts shows under it, each name in its own font. Typing
+// of installed fonts shows over the page, under the field or over it when
+// there is no room below. Each name is in its own font. Typing
 // filters the list, Up/Down move, Enter or a click picks.
 ColumnLayout {
     id: row
@@ -21,8 +22,14 @@ ColumnLayout {
     readonly property var matches: row.families.filter(
         name => name.toLowerCase().includes(row.query.toLowerCase()))
 
+    // The list goes up when the page has no room below.
+    property bool up: false
+
     Layout.fillWidth: true
     spacing: 0
+
+    // The open list lies over the next rows.
+    z: input.activeFocus ? 1 : 0
 
     function pick(event) {
         // Ctrl+Enter is Save & Close; let it reach the modal.
@@ -78,6 +85,8 @@ ColumnLayout {
         }
 
         Rectangle {
+            id: field
+
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
 
@@ -117,6 +126,7 @@ ColumnLayout {
                 // the picked one.
                 onActiveFocusChanged: {
                     if (activeFocus) {
+                        row.up = row.form.roomBelow(row) < options.height
                         row.query = ""
                         list.currentIndex = row.families.indexOf(row.value)
                         selectAll()
@@ -142,18 +152,15 @@ ColumnLayout {
             width: parent.width
             height: 1
             color: row.form.colors.border
-            visible: !input.activeFocus
         }
-    }
-
-    Item {
-        visible: input.activeFocus
-
-        Layout.fillWidth: true
-        implicitHeight: 5 * 24 + 8 + row.form.rowPadding
 
         Rectangle {
+            id: options
+
             anchors.right: parent.right
+            y: row.up ? field.y - height - 4 : field.y + field.height + 4
+
+            visible: input.activeFocus
             width: 320
             height: 5 * 24 + 8
 
@@ -210,13 +217,6 @@ ColumnLayout {
                     }
                 }
             }
-        }
-
-        Rectangle {
-            anchors.bottom: parent.bottom
-            width: parent.width
-            height: 1
-            color: row.form.colors.border
         }
     }
 }
