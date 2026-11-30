@@ -8,17 +8,21 @@ import "../config.js" as Config
 // Live section: every change goes to PipeWire at once through pactl. Same
 // data as the bar Volume popup, plus one volume row for each playing app.
 // Enter picks the focused output. Left / Right change the focused volume
-// by 5, M mutes it.
+// by 5, M mutes it. With two or more outputs, O opens the output
+// list of the focused app: Up / Down move, Enter picks.
 ColumnLayout {
     id: section
 
     required property var form
 
-    readonly property string hint: "↵ select output · ←/→ volume · M mute"
+    readonly property string hint: "↵ select output · ←/→ volume · M mute · O app output"
 
     property string defaultSink: ""
     property int masterVolume: 0
     property bool masterMuted: false
+
+    // Every output, same order as the Output list. The app select uses it.
+    property var outputs: []
 
     // A drag is on: a poll must not move the bars back. A change that is
     // still settling is covered by the guard timer.
@@ -93,18 +97,37 @@ ColumnLayout {
         guard.restart()
     }
 
-    // Make the sink default, then move every playing stream onto it.
+    // Make the sink default, then move the streams of the old default onto
+    // it. A stream on another output was put there by the user, so it stays.
     function selectSink(name) {
+        const inputs = []
+
+        for (let i = 0; i < streams.count; i++) {
+            if (streams.get(i).sink === section.defaultSink)
+                inputs.push(String(streams.get(i).stream))
+        }
+
         Quickshell.execDetached([
             "sh", "-c",
-            "pactl set-default-sink \"$1\"; "
-            + "for input in $(pactl list short sink-inputs | cut -f1); do "
-            + "pactl move-sink-input \"$input\" \"$1\"; "
-            + "done",
+            "sink=$1; shift; pactl set-default-sink \"$sink\"; "
+            + "for input; do pactl move-sink-input \"$input\" \"$sink\"; done",
             "_", name
-        ])
+        ].concat(inputs))
 
         settle.restart()
+    }
+
+    // Short name of an output: its port ("Headphones") when it has one.
+    function shortName(sink) {
+        const port = (sink.ports || []).find(port => port.name === sink.active_port)
+        return port ? port.description : sink.description
+    }
+
+    function setOutput(row, sink) {
+        streams.setProperty(row, "sink", sink.name)
+        streams.setProperty(row, "sinkLabel", sink.label)
+        Quickshell.execDetached(["pactl", "move-sink-input", String(streams.get(row).stream), sink.name])
+        guard.restart()
     }
 
     // Make model match items, row by row, so delegates (and focus) stay.
@@ -194,6 +217,7 @@ ColumnLayout {
 
                 const name = parts[0].trim()
                 const seen = {}
+                const byIndex = {}
                 const outputs = []
 
                 section.defaultSink = name
@@ -201,6 +225,8 @@ ColumnLayout {
                 // PipeWire can list several nodes under one Pulse name.
                 // pactl resolves a name to the first, so keep that one.
                 for (const sink of JSON.parse(parts[1])) {
+                    byIndex[sink.index] = sink
+
                     if (seen[sink.name])
                         continue
 
@@ -211,8 +237,11 @@ ColumnLayout {
                     outputs.push({
                         name: sink.name,
                         description: sink.description,
+                        label: section.shortName(sink),
                         vol: level,
-                        isDefault: sink.name === name
+                        isDefault: sink.name === name,
+                        plugged: !(sink.ports || []).some(port =>
+                            port.name === sink.active_port && port.availability === "not available")
                     })
 
                     if (sink.name === name) {
@@ -222,13 +251,16 @@ ColumnLayout {
                 }
 
                 section.sync(sinks, "name", outputs)
+                section.outputs = outputs
 
                 section.sync(streams, "stream", JSON.parse(parts[2]).map(input => ({
                     stream: input.index,
                     title: input.properties["application.name"]
                         || input.properties["node.name"] || "Stream",
                     vol: section.percent(input.volume),
-                    mute: input.mute
+                    mute: input.mute,
+                    sink: byIndex[input.sink] ? byIndex[input.sink].name : "",
+                    sinkLabel: byIndex[input.sink] ? section.shortName(byIndex[input.sink]) : ""
                 })))
             }
         }
@@ -280,19 +312,51 @@ ColumnLayout {
         }
     }
 
-    // Name, mute icon, bar, percent. Emits the wanted level, the owner sets it.
+    // Name, mute icon, bar, percent. With an output given, also a select
+    // that opens the list of outputs over the page.
+    // Emits the wanted level and output, the owner sets them.
     component VolumeRow: Rectangle {
         id: row
 
         property string label
         property int level
         property bool muted
+        property string output
+        property string outputLabel
+
+        property bool open: false
+        property bool up: false
+        property int cursor: 0
+
+        readonly property bool expanded: row.open && row.output !== ""
+        readonly property int base: 28 + 2 * section.form.rowPadding
 
         signal moved(int value)
         signal muteToggled()
+        signal outputPicked(var sink)
+
+        function toggle() {
+            row.cursor = Math.max(0, section.outputs.findIndex(sink => sink.name === row.output))
+            row.up = section.form.roomBelow(row) < options.height
+            row.open = !row.open
+        }
+
+        function pick(sink) {
+            row.open = false
+            if (sink.name !== row.output)
+                row.outputPicked(sink)
+        }
 
         Layout.fillWidth: true
-        implicitHeight: 28 + 2 * section.form.rowPadding
+        implicitHeight: row.base
+
+        // The open list lies over the next rows.
+        z: row.expanded ? 1 : 0
+
+        onActiveFocusChanged: {
+            if (!row.activeFocus)
+                row.open = false
+        }
 
         radius: 6
         color: "transparent"
@@ -302,15 +366,31 @@ ColumnLayout {
         Keys.onLeftPressed: row.moved(row.level - 5)
         Keys.onRightPressed: row.moved(row.level + 5)
         Keys.onPressed: event => {
-            if (event.key !== Qt.Key_M)
+            if (event.key === Qt.Key_M)
+                row.muteToggled()
+            else if (event.key === Qt.Key_O && row.output !== "")
+                row.toggle()
+            else if (!row.expanded)
+                return
+            else if (event.key === Qt.Key_Up)
+                row.cursor = Math.max(0, row.cursor - 1)
+            else if (event.key === Qt.Key_Down)
+                row.cursor = Math.min(section.outputs.length - 1, row.cursor + 1)
+            else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
+                row.pick(section.outputs[row.cursor])
+            else if (event.key === Qt.Key_Escape)
+                row.open = false
+            else
                 return
 
-            row.muteToggled()
             event.accepted = true
         }
 
         RowLayout {
-            anchors.fill: parent
+            id: controls
+
+            width: parent.width
+            height: row.base
             spacing: 12
 
             Text {
@@ -393,6 +473,129 @@ ColumnLayout {
                     pixelSize: Config.bar.fontSize - 2
                 }
             }
+
+            Rectangle {
+                Layout.preferredWidth: 150
+                Layout.preferredHeight: 28
+
+                visible: row.output !== ""
+                radius: 6
+                color: section.form.colors.backgroundAlt
+                border.width: 1
+                border.color: section.form.colors.border
+
+                Text {
+                    anchors.left: parent.left
+                    anchors.right: arrow.left
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: 6
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    textFormat: Text.PlainText
+                    text: row.outputLabel
+                    elide: Text.ElideRight
+                    color: section.form.text.normal
+
+                    font {
+                        family: Config.bar.fontFamily
+                        pixelSize: Config.bar.fontSize - 2
+                    }
+                }
+
+                Text {
+                    id: arrow
+
+                    anchors.right: parent.right
+                    anchors.rightMargin: 10
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    text: row.expanded ? "▴" : "▾"
+                    color: section.form.text.dim
+
+                    font {
+                        family: Config.bar.fontFamily
+                        pixelSize: Config.bar.fontSize - 2
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        row.forceActiveFocus()
+                        row.toggle()
+                    }
+                }
+            }
+        }
+
+        // Same look as the font list: a box under the field, or over it
+        // when the page has no room below.
+        Rectangle {
+            id: options
+
+            anchors.right: parent.right
+            y: row.up ? (row.base - 28) / 2 - height - 4 : (row.base + 28) / 2 + 4
+
+            visible: row.expanded
+            width: 440
+            height: section.outputs.length * 24 + 8
+
+            radius: 6
+            color: section.form.colors.backgroundAlt
+            border.width: 1
+            border.color: section.form.colors.border
+
+            Column {
+                anchors.fill: parent
+                anchors.margins: 4
+
+                Repeater {
+                    model: row.expanded ? section.outputs : []
+
+                    Rectangle {
+                        id: option
+
+                        required property var modelData
+                        required property int index
+
+                        readonly property bool current: option.index === row.cursor
+
+                        width: parent.width
+                        height: 24
+
+                        radius: 4
+                        color: option.current ? section.form.colors.accent : "transparent"
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            x: 8
+                            width: parent.width - 16
+
+                            // An unplugged output plays into nothing; say so.
+                            textFormat: Text.PlainText
+                            text: option.modelData.description
+                                + (option.modelData.plugged ? "" : " (not connected)")
+                            // Sink names share a long start, so cut that end.
+                            elide: Text.ElideLeft
+                            color: option.current ? section.form.colors.background
+                                : option.modelData.plugged ? section.form.colors.foreground
+                                : section.form.text.dim
+
+                            font {
+                                family: Config.bar.fontFamily
+                                pixelSize: Config.bar.fontSize - 2
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: row.pick(option.modelData)
+                        }
+                    }
+                }
+            }
         }
 
         Rectangle {
@@ -440,6 +643,7 @@ ColumnLayout {
             required property string description
             required property int vol
             required property bool isDefault
+            required property bool plugged
 
             Layout.fillWidth: true
             implicitHeight: 28 + 2 * section.form.rowPadding
@@ -534,13 +738,18 @@ ColumnLayout {
             required property string title
             required property int vol
             required property bool mute
+            required property string sink
+            required property string sinkLabel
 
             label: stream.title
             level: stream.vol
             muted: stream.mute
+            output: section.outputs.length > 1 ? stream.sink : ""
+            outputLabel: stream.sinkLabel
 
             onMoved: value => section.setStream(stream.index, value)
             onMuteToggled: section.toggleStream(stream.index)
+            onOutputPicked: sink => section.setOutput(stream.index, sink)
         }
     }
 }

@@ -431,6 +431,12 @@ PanelWindow {
         settings.showStatus("Reload failed: " + reason, settings.colors.red)
     }
 
+    // Height left in view under an item of the page. A list that opens
+    // over the page uses it to choose down or up.
+    function roomBelow(item) {
+        return body.contentY + body.height - item.mapToItem(body.contentItem, 0, item.height).y
+    }
+
     function showStatus(text, color) {
         settings.status = text
         settings.statusColor = color
