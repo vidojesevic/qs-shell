@@ -46,6 +46,7 @@ const widgets = {
     weather: { enabled: true, city: "Belgrade", refresh: 600 },
     mail: { enabled: true, refresh: 60, inboxOnly: true },
     bluetooth: { enabled: true },
+    media: { enabled: true },
     volume: { enabled: true },
     wifi: { enabled: true },
     screen: { enabled: true },

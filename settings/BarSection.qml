@@ -24,6 +24,7 @@ ColumnLayout {
         ["weather", "Weather"],
         ["mail", "Mail"],
         ["bluetooth", "Bluetooth"],
+        ["media", "Media"],
         ["volume", "Volume"],
         ["wifi", "Wi-Fi"],
         ["screen", "Screen"],
