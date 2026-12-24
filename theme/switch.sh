@@ -88,6 +88,16 @@ on_hover = "$(color foreground)"
 EOF
 fi
 
+# Fastfetch: the color values that already exist in config.jsonc. The next
+# run shows them.
+fastfetch_config="$HOME/.config/fastfetch/config.jsonc"
+[ -f "$fastfetch_config" ] && sed -i \
+    -e "s|\"1\": \"#[0-9a-fA-F]*\"|\"1\": \"$(color accent)\"|" \
+    -e "s|\"2\": \"#[0-9a-fA-F]*\"|\"2\": \"$(color blue)\"|" \
+    -e "s|\"keys\": \"#[0-9a-fA-F]*\"|\"keys\": \"$(color accent)\"|" \
+    -e "s|\"title\": \"#[0-9a-fA-F]*\"|\"title\": \"$(color blue)\"|" \
+    "$fastfetch_config"
+
 # Herdr: built-in theme name, and the [theme.custom] surfaces that already
 # exist in config.toml, from the palette. Every running session reloads it.
 herdr_config="$HOME/.config/herdr/config.toml"
