@@ -30,6 +30,10 @@ Scope {
 		?? Quickshell.screens[0]
 	}
 
+	// An empty window has zero height and can go stale. Map it only
+	// while there is a toast, so each burst gets a fresh surface.
+	visible: server.trackedNotifications.values.length > 0
+
 	color: "transparent"
 	implicitWidth: 380
 	implicitHeight: pushColumn.implicitHeight

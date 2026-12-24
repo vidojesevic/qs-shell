@@ -3,7 +3,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
 
-// Standalone instance: qs -p ~/.config/quickshell/theme/reveal.qml
+// Standalone instance: qs -p <shell dir>/theme/reveal.qml
 //
 // Freezes the current screen (grim screenshot per monitor) on an overlay,
 // tells the main shell it is covered, then on "reveal start" punches a
@@ -49,7 +49,8 @@ ShellRoot {
     Process {
         id: notify
 
-        command: ["qs", "ipc", "call", "theme", "covered"]
+        // By path: the main shell is one folder up, in any config folder.
+        command: ["qs", "ipc", "-p", Quickshell.shellDir + "/..", "call", "theme", "covered"]
     }
 
     // Safety: never stay on screen forever if the shell never calls start.

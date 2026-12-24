@@ -44,7 +44,7 @@ Variants {
 	// Right side widgets, bar order. Keys of Config.widgets.
 	readonly property var systemWidgets: [
 	    "cpu", "memory", "gpu", "battery", "docker", "claude", "keyboard",
-	    "weather", "mail", "bluetooth", "volume", "wifi", "screen",
+	    "weather", "mail", "bluetooth", "media", "volume", "wifi", "screen",
 	    "display", "session"
 	]
 
@@ -140,6 +140,7 @@ Variants {
 
 		    Memory {
 			visible: Config.widgets.memory.enabled
+			notifies: root.screen === Quickshell.screens[0]
 		    }
 
 		    Rectangle {
@@ -228,6 +229,19 @@ Variants {
 
 		    Bluetooth {
 			visible: Config.widgets.bluetooth.enabled
+		    }
+
+		    Rectangle {
+			implicitWidth: 1
+			implicitHeight: 16
+			color: Config.colors.muted
+			visible: root.separatorBefore("media") && media.visible
+		    }
+
+		    // Hidden while no app plays media.
+		    Media {
+			id: media
+			visible: Config.widgets.media.enabled && media.hasPlayers
 		    }
 
 		    Rectangle {

@@ -8,10 +8,19 @@ import QtQuick.Layouts
 import "../config.js" as Config
 
 // App launcher. Toggle with: qs ipc call launcher toggle
+// Clipboard history (cliphist): qs ipc call launcher clipboard
+// Hyprland keybindings:         qs ipc call launcher keys
 PanelWindow {
     id: launcher
 
     property string query: ""
+
+    // "apps", "clipboard" or "keys".
+    property string mode: "apps"
+
+    // Rows of the two list modes: { name, comment }. Clipboard rows are
+    // newest first and carry `line`, which is what `cliphist decode` takes.
+    property var items: []
 
     readonly property var entries: DesktopEntries.applications.values
         .filter(e => !e.noDisplay)
@@ -19,6 +28,9 @@ PanelWindow {
     // Entries matching `query`, best match first.
     readonly property var results: {
         const q = launcher.query.trim().toLowerCase()
+
+        if (launcher.mode !== "apps")
+            return launcher.items.filter(i => (i.name + " " + i.comment).toLowerCase().includes(q))
 
         if (q === "") {
             return launcher.entries
@@ -53,7 +65,62 @@ PanelWindow {
         if (!entry) return
 
         launcher.visible = false
+
+        // The keys list is read-only.
+        if (launcher.mode === "keys") return
+
+        if (launcher.mode === "clipboard") {
+            Quickshell.execDetached([
+                "sh", "-c", 'printf "%s" "$1" | cliphist decode | wl-copy', "sh", entry.line
+            ])
+            return
+        }
+
         entry.execute()
+    }
+
+    function show(mode) {
+        launcher.mode = mode
+        launcher.items = []
+        if (mode === "clipboard") clipList.running = true
+        if (mode === "keys") keyList.running = true
+
+        // Open on the focused monitor.
+        const focused = Hyprland.focusedMonitor
+        const match = Quickshell.screens.find(s => focused && s.name === focused.name)
+        launcher.screen = match ?? Quickshell.screens[0]
+        launcher.visible = true
+    }
+
+    Process {
+        id: clipList
+
+        command: ["cliphist", "list"]
+
+        stdout: StdioCollector {
+            onStreamFinished: launcher.items = text.split("\n")
+                .filter(l => l !== "")
+                .map(l => ({ name: l.slice(l.indexOf("\t") + 1), comment: "", line: l }))
+        }
+    }
+
+    Process {
+        id: keyList
+
+        command: ["hyprctl", "binds", "-j"]
+
+        stdout: StdioCollector {
+            onStreamFinished: launcher.items = JSON.parse(text).map(b => {
+                const mods = [[64, "SUPER"], [4, "CTRL"], [8, "ALT"], [1, "SHIFT"]]
+                    .filter(m => b.modmask & m[0])
+                    .map(m => m[1])
+
+                return {
+                    name: mods.concat(b.key.toUpperCase()).join(" + "),
+                    comment: b.description
+                }
+            })
+        }
     }
 
     function close() {
@@ -90,17 +157,22 @@ PanelWindow {
         target: "launcher"
 
         function toggle(): void {
-            if (!launcher.visible) {
-                // Open on the focused monitor.
-                const focused = Hyprland.focusedMonitor
-                const match = Quickshell.screens.find(s => focused && s.name === focused.name)
-                launcher.screen = match ?? Quickshell.screens[0]
-            }
-            launcher.visible = !launcher.visible
+            if (launcher.visible) launcher.visible = false
+            else launcher.show("apps")
+        }
+
+        function clipboard(): void {
+            if (launcher.visible) launcher.visible = false
+            else launcher.show("clipboard")
+        }
+
+        function keys(): void {
+            if (launcher.visible) launcher.visible = false
+            else launcher.show("keys")
         }
 
         function open(): void {
-            if (!launcher.visible) toggle()
+            if (!launcher.visible) launcher.show("apps")
         }
 
         function close(): void {
@@ -209,7 +281,7 @@ PanelWindow {
                             anchors.fill: parent
                             visible: search.text === ""
 
-                            text: "Search applications"
+                            text: ({ apps: "Search applications", clipboard: "Search clipboard", keys: "Search keybindings" })[launcher.mode]
                             color: Config.text.dim
 
                             font: search.font
@@ -286,7 +358,7 @@ PanelWindow {
 
                                     // `true` checks the icon theme first, so a
                                     // missing icon yields "" instead of a warning.
-                                    source: Quickshell.iconPath(row.modelData.icon, true)
+                                    source: Quickshell.iconPath(row.modelData.icon ?? "", true)
                                     sourceSize.width: 28
                                     sourceSize.height: 28
                                     asynchronous: true
@@ -297,8 +369,10 @@ PanelWindow {
                                     anchors.centerIn: parent
                                     visible: !icon.visible
 
-                                    text: "\uf1b2"
-                                    color: Config.text.dim
+                                    text: ({ apps: "\uf1b2", clipboard: "\uf0ea", keys: "\uf11c" })[launcher.mode]
+                                    color: list.currentIndex === row.index
+                                        ? Config.text.normal
+                                        : Config.text.dim
 
                                     font {
                                         family: Config.bar.fontFamily
@@ -331,7 +405,9 @@ PanelWindow {
                                     visible: text !== ""
 
                                     text: row.modelData.genericName || row.modelData.comment || ""
-                                    color: Config.text.dim
+                                    color: list.currentIndex === row.index
+                                        ? Config.text.normal
+                                        : Config.text.dim
                                     elide: Text.ElideRight
 
                                     font {

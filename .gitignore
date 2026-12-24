@@ -9,3 +9,5 @@ settings/hardware/local/
 config.js
 theme/current.js
 theme/wallpaper
+.postman/
+postman/

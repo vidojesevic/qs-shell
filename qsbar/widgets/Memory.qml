@@ -22,8 +22,43 @@ Text {
         ? Math.round(100 * used / total)
         : 0
 
+    readonly property int alertLevel: Config.widgets.memory.alertLevel
+    readonly property bool high: usage >= alertLevel
+
+    // One alert per climb over the level. It can fire again after usage
+    // drops 5% under the level.
+    property bool alerted: false
+
+    // Each screen has a bar. Only one of them sends the notification.
+    property bool notifies: true
+
+    // Called once per read. A per-property check would see usage at 100%
+    // for a moment, between MemTotal and MemAvailable.
+    function checkAlert() {
+        if (high && !alerted) {
+            alerted = true
+
+            if (!notifies)
+                return
+
+            // Critical notification with the top 3 processes, so it is
+            // clear what to close.
+            Quickshell.execDetached([
+                "sh",
+                "-c",
+                "notify-send -u critical -a Memory \"RAM at $1%\" "
+                + "\"$(ps -eo comm,rss --sort=-rss | awk 'NR>1 && NR<5 { printf \"%s %d MiB\\n\", $1, $2/1024 }')\"",
+                "_",
+                String(usage)
+            ])
+        } else if (usage < alertLevel - 5) {
+            alerted = false
+        }
+    }
+
     text: " " + usage + "%"
-    color: memoryPopup.visible ? Config.text.active : Config.text.normal
+    color: high ? Config.text.critical
+        : (memoryPopup.visible ? Config.text.active : Config.text.normal)
 
     leftPadding: Config.bar.padding
     rightPadding: Config.bar.padding
@@ -76,6 +111,8 @@ Text {
                         break
                     }
                 }
+
+                memoryRoot.checkAlert()
             }
         }
     }
@@ -240,7 +277,7 @@ Text {
                     Text {
                         text: " " + memoryRoot.usage + "%"
 
-                        color: memoryRoot.usage >= 85
+                        color: memoryRoot.high
                             ? Config.text.critical
                             : Config.text.normal
 
@@ -282,7 +319,7 @@ Text {
 
                         radius: 4
 
-                        color: memoryRoot.usage >= 85
+                        color: memoryRoot.high
                             ? Config.colors.red
                             : Config.colors.cyan
 

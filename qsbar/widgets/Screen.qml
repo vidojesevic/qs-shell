@@ -102,7 +102,7 @@ Text {
 
     function screenOff() {
         screenPopup.visible = false
-        Quickshell.execDetached(["hyprctl", "dispatch", "dpms", "off"])
+        Quickshell.execDetached(["hyprctl", "dispatch", 'hl.dsp.dpms({action = "off"})'])
     }
 
     /*
