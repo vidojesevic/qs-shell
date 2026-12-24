@@ -140,6 +140,7 @@ Variants {
 
 		    Memory {
 			visible: Config.widgets.memory.enabled
+			notifies: root.screen === Quickshell.screens[0]
 		    }
 
 		    Rectangle {

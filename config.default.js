@@ -37,7 +37,7 @@ const widgets = {
     workspaces: { enabled: true },
     clock: { enabled: true },
     cpu: { enabled: true },
-    memory: { enabled: true },
+    memory: { enabled: true, alertLevel: 80 },
     gpu: { enabled: true },
     battery: { enabled: true },
     docker: { enabled: true },

@@ -34,6 +34,7 @@ ColumnLayout {
 
     // Widget settings, shown under the widget's row while it is on.
     readonly property var extras: ({
+        memory: memoryRows,
         claude: claudeRows,
         weather: weatherRows,
         mail: mailRows
@@ -97,6 +98,19 @@ ColumnLayout {
                 visible: section.form.valueOf(widget.enabledKey)
                 sourceComponent: section.extras[widget.name] ?? null
             }
+        }
+    }
+
+    Component {
+        id: memoryRows
+
+        NumberField {
+            form: section.form
+            key: "widgets.memory.alertLevel"
+            label: "Alert level"
+            unit: "%"
+            from: 50
+            to: 100
         }
     }
 
