@@ -44,7 +44,7 @@ package is needed.
    sudo install -m 644 settings/hardware/local/<name>-set.policy /usr/share/polkit-1/actions/
    ```
 
-6. **Reload** with `qs ipc call shell reload` and open the modal with
+6. **Reload** with `qs ipc -c qs-shell call shell reload` and open the modal with
    `SUPER + SHIFT + H`. Do this after every change to your page: the
    shell loads it by path, so hot reload does not see it.
 
