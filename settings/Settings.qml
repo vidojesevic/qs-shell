@@ -22,10 +22,10 @@ PanelWindow {
     // Sections above the divider act at once (live). Sections below it edit
     // config.js (persistent).
     readonly property var sections: [
-        "Network", "Bluetooth", "Sound",
+        "Network", "Bluetooth", "Sound", "Power",
         "Displays", "Appearance", "Bar", "Notifications", "Screensaver", "System", "Hardware"
     ]
-    readonly property int liveCount: 3
+    readonly property int liveCount: 4
 
     property int current: 0
     // No Apply cycle: the live sections, the read-only System and Hardware,
@@ -83,6 +83,7 @@ PanelWindow {
         Network: networkPage,
         Bluetooth: bluetoothPage,
         Sound: soundPage,
+        Power: powerPage,
         Displays: displaysPage,
         Appearance: appearancePage,
         Bar: barPage,
@@ -112,6 +113,14 @@ PanelWindow {
         id: soundPage
 
         SoundSection {
+            form: settings
+        }
+    }
+
+    Component {
+        id: powerPage
+
+        PowerSection {
             form: settings
         }
     }

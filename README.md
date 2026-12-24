@@ -24,6 +24,7 @@ Some widgets need a tool. Without it, that widget shows nothing:
 |---|---|
 | `nmcli` (NetworkManager) | Wi-Fi widget, Settings → Network |
 | `pactl` (PipeWire or PulseAudio) | Volume widget, Settings → Sound |
+| `power-profiles-daemon` | Settings → Power |
 | `docker` | Docker widget |
 | `curl` | Weather widget |
 | `python3` | Claude usage widget |
@@ -122,9 +123,10 @@ actions. The shell is the notification daemon, so stop any other one
 ## Settings
 
 `qs ipc -c qs-shell call settings toggle` opens a modal with these sections: Network,
-Bluetooth, Sound, Displays, Appearance, Bar, Notifications, Screensaver,
-System, and Hardware.
+Bluetooth, Sound, Power, Displays, Appearance, Bar, Notifications,
+Screensaver, System, and Hardware.
 
+- **Power**: power profile (power saver, balanced, performance).
 - **Sound**: master volume, default output, and volume and output for each
   app, so one app can play on headphones and another on speakers.
 - **Displays**: monitor order (drag to swap) and refresh rate. Set at
